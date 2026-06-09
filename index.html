@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>알파남   수율 반영 실질 단가 — Yield-Adjusted Cost per Good Die</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #06080F;
+  --bg2:       #0B0F1C;
+  --bg3:       #111827;
+  --bg4:       #161E30;
+  --border:    #1A2540;
+  --border2:   #243060;
+  --cyan:      #00E5FF;
+  --cyan-dim:  rgba(0,229,255,0.10);
+  --amber:     #FFAA00;
+  --amber-dim: rgba(255,170,0,0.10);
+  --red:       #FF3D5A;
+  --red-dim:   rgba(255,61,90,0.10);
+  --green:     #00E096;
+  --green-dim: rgba(0,224,150,0.10);
+  --purple:    #A78BFA;
+  --text:      #DCE8FF;
+  --text2:     #7A95C0;
+  --text3:     #3D547A;
+  --mono:      'JetBrains Mono', monospace;
+  --kr:        'Noto Sans KR', sans-serif;
+  --disp:      'Space Grotesk', 'Noto Sans KR', sans-serif;
+}
+* { box-sizing: border-box; margin:0; padding:0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--kr); font-size:14px; line-height:1.6; }
+
+/* ─────────────── HEADER ─────────────── */
+.site-header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 36px 52px 28px;
+  position: relative;
+  overflow: hidden;
+}
+.site-header::before {
+  content:'';
+  position:absolute; top:-120px; left:-60px;
+  width:500px; height:500px;
+  background: radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 65%);
+  pointer-events:none;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size:10px; letter-spacing:.22em; text-transform:uppercase;
+  color: var(--cyan); opacity:.8; margin-bottom:10px;
+}
+.site-title {
+  font-family: var(--disp);
+  font-size: clamp(20px,3vw,34px);
+  font-weight:700; color:#fff; line-height:1.15; margin-bottom:10px;
+}
+.site-title em { color: var(--cyan); font-style:normal; }
+.site-subtitle {
+  font-size:12.5px; color: var(--text2); max-width:720px; line-height:1.75;
+}
+.site-subtitle b { color: var(--amber); font-weight:500; }
+.header-chips {
+  display:flex; gap:8px; flex-wrap:wrap; margin-top:18px;
+}
+.chip {
+  font-family:var(--mono); font-size:9px; letter-spacing:.1em;
+  border:1px solid var(--border2); border-radius:3px;
+  padding:3px 9px; color: var(--text3);
+}
+
+/* ─────────────── HERO FORMULA ─────────────── */
+.formula-band {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 52px;
+  display:flex; align-items:center; gap:40px; flex-wrap:wrap;
+}
+.formula-block {
+  display:flex; flex-direction:column; gap:4px;
+}
+.formula-label {
+  font-family:var(--mono); font-size:9px; letter-spacing:.15em;
+  text-transform:uppercase; color: var(--text3);
+}
+.formula-eq {
+  font-family: var(--mono); font-size:13px; color: var(--text);
+  background: var(--bg4); border:1px solid var(--border2);
+  border-radius:5px; padding:8px 14px;
+  white-space:nowrap;
+}
+.formula-eq .hi-cyan  { color: var(--cyan); }
+.formula-eq .hi-amber { color: var(--amber); }
+.formula-eq .hi-red   { color: var(--red); }
+.formula-eq .hi-green { color: var(--green); }
+.formula-arrow {
+  font-size:20px; color: var(--text3); flex-shrink:0;
+}
+
+/* ─────────────── WAFER SIMULATOR HERO ─────────────── */
+.simulator-section {
+  padding:32px 52px;
+  border-bottom:1px solid var(--border);
+  background: var(--bg2);
+}
+.sim-layout {
+  display:grid;
+  grid-template-columns: 1fr 340px;
+  gap:32px; align-items:start;
+}
+.sim-title {
+  font-family: var(--disp); font-size:15px; font-weight:700; color:#fff;
+  margin-bottom:18px;
+}
+.sim-controls {
+  display:flex; flex-direction:column; gap:14px;
+}
+.ctrl-group { display:flex; flex-direction:column; gap:6px; }
+.ctrl-label {
+  font-family:var(--mono); font-size:10px; letter-spacing:.12em;
+  text-transform:uppercase; color: var(--text3);
+  display:flex; justify-content:space-between;
+}
+.ctrl-label span { color: var(--cyan); font-weight:600; }
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:4px;
+  background: var(--border2); border-radius:2px; outline:none;
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:14px; height:14px;
+  border-radius:50%; background: var(--cyan);
+  border:2px solid var(--bg);
+}
+.ctrl-presets {
+  display:flex; gap:6px; flex-wrap:wrap;
+}
+.preset-btn {
+  font-family:var(--mono); font-size:10px;
+  background: var(--bg4); border:1px solid var(--border2);
+  color: var(--text2); border-radius:3px; padding:4px 10px;
+  cursor:pointer; transition:all .15s;
+}
+.preset-btn:hover, .preset-btn.active {
+  background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan);
+}
+
+/* Wafer canvas wrapper */
+.wafer-canvas-wrap {
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+}
+#waferCanvas {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border2), 0 0 40px rgba(0,229,255,0.08);
+}
+.yield-readout {
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; width:100%;
+}
+.readout-box {
+  background: var(--bg4); border:1px solid var(--border);
+  border-radius:5px; padding:10px 12px;
+}
+.readout-label {
+  font-family:var(--mono); font-size:9px; letter-spacing:.1em;
+  text-transform:uppercase; color: var(--text3); margin-bottom:3px;
+}
+.readout-val {
+  font-family:var(--mono); font-size:16px; font-weight:600;
+}
+
+/* ─────────────── MAIN TABLE SECTION ─────────────── */
+main { padding: 36px 52px 64px; }
+
+.section-hdr {
+  display:flex; align-items:baseline; gap:14px; margin-bottom:20px;
+}
+.section-ttl {
+  font-family: var(--disp); font-size:16px; font-weight:700; color:#fff;
+}
+.section-ttl em { color: var(--cyan); font-style:normal; }
+.section-note { font-family:var(--mono); font-size:10px; color: var(--text3); }
+
+/* Filter / mode bar */
+.toolbar {
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:20px;
+}
+.tb-label { font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:.1em; }
+.tb-btn {
+  font-family:var(--mono); font-size:11px;
+  background: var(--bg3); border:1px solid var(--border2);
+  color: var(--text2); border-radius:4px; padding:5px 13px;
+  cursor:pointer; transition:all .15s; white-space:nowrap;
+}
+.tb-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.tb-btn.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+.tb-btn.amber.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+.tb-sep { width:1px; height:22px; background:var(--border2); flex-shrink:0; }
+
+/* Product presets row */
+.product-strip {
+  display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px;
+}
+.prod-btn {
+  display:flex; flex-direction:column;
+  background: var(--bg3); border:1px solid var(--border);
+  border-radius:6px; padding:10px 14px; cursor:pointer;
+  transition:all .15s; min-width:130px;
+}
+.prod-btn:hover { border-color: var(--border2); }
+.prod-btn.active { border-color: var(--purple); background: rgba(167,139,250,0.07); }
+.prod-name { font-family:var(--disp); font-size:12px; font-weight:600; color:var(--text); }
+.prod-spec { font-family:var(--mono); font-size:10px; color:var(--text3); margin-top:2px; }
+.prod-active-spec { color: var(--purple); }
+
+/* Main comparison table */
+.tbl-wrap {
+  overflow-x:auto;
+  border:1px solid var(--border);
+  border-radius:8px;
+  margin-bottom:40px;
+}
+table { width:100%; border-collapse:collapse; min-width:1000px; }
+thead th {
+  font-family:var(--mono); font-size:9px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--text3);
+  padding:10px 14px; text-align:center;
+  border-bottom:1px solid var(--border);
+  border-right:1px solid var(--border);
+  background:#040608; white-space:nowrap;
+}
+thead th.th-left { text-align:left; }
+thead th.th-group {
+  font-size:10px; color:var(--cyan); letter-spacing:.05em;
+  background: var(--bg3); text-transform:none;
+}
+thead th.th-grp-amber { color:var(--amber); }
+thead th.th-grp-green { color:var(--green); }
+
+tbody tr { border-bottom:1px solid var(--border); transition:background .1s; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background: rgba(255,255,255,.02); }
+
+td {
+  padding:11px 14px; text-align:center;
+  border-right:1px solid var(--border);
+  font-family:var(--mono); font-size:12px;
+  white-space:nowrap;
+}
+td.td-co {
+  text-align:left; position:sticky; left:0; z-index:1;
+  background:var(--bg2); border-right:2px solid var(--border2);
+  min-width:170px;
+}
+tbody tr:hover td.td-co { background: var(--bg3); }
+.co-wrap { display:flex; align-items:center; gap:8px; }
+.co-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.co-name { font-family:var(--disp); font-size:12px; font-weight:600; color:var(--text); }
+.co-sub  { font-family:var(--mono); font-size:9px; color:var(--text3); margin-top:1px; }
+
+/* value colors */
+.v-raw   { color: var(--text2); }
+.v-d0    { color: var(--amber); font-weight:600; }
+.v-yield { font-weight:600; }
+.v-cgd   { font-weight:700; }
+.v-na    { color: var(--text3); opacity:.35; }
+.v-warn  { color: var(--red); }
+
+/* yield color scale */
+.y-hi   { color: var(--green); }
+.y-mid  { color: #8BE83A; }
+.y-med  { color: var(--amber); }
+.y-lo   { color: #FF8042; }
+.y-vlo  { color: var(--red); }
+
+/* CGD bar background */
+.bar-cell { position:relative; overflow:hidden; }
+.bar-fill {
+  position:absolute; top:0; left:0; height:100%;
+  opacity:.12; border-radius:0;
+  pointer-events:none;
+}
+
+/* delta badge */
+.delta-badge {
+  display:inline-block;
+  font-family:var(--mono); font-size:9px;
+  padding:2px 6px; border-radius:2px; margin-left:5px;
+  vertical-align:middle;
+}
+.d-up   { background:rgba(255,61,90,.15);  color:var(--red); }
+.d-down { background:rgba(0,224,150,.12);  color:var(--green); }
+
+/* ─────────────── INSIGHT CARDS ─────────────── */
+.insight-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:14px; margin-top:40px;
+}
+.insight-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:8px; padding:20px 22px;
+}
+.insight-card h4 {
+  font-family:var(--disp); font-size:13px; font-weight:700; color:#fff;
+  margin-bottom:10px; display:flex; align-items:center; gap:8px;
+}
+.insight-icon { font-size:16px; }
+.insight-card p { font-size:11.5px; color:var(--text2); line-height:1.75; }
+.insight-card p b { color: var(--text); font-weight:500; }
+.insight-card p em { color: var(--amber); font-style:normal; }
+
+/* ─────────────── FOOTNOTE ─────────────── */
+.footnote {
+  margin-top:48px; padding-top:28px;
+  border-top:1px solid var(--border);
+  display:grid; grid-template-columns:1fr 1fr; gap:24px;
+}
+.fn-block h5 {
+  font-family:var(--mono); font-size:9px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--cyan); margin-bottom:8px;
+}
+.fn-block ul { padding-left:14px; }
+.fn-block li { font-size:11px; color:var(--text2); line-height:1.8; }
+
+/* ─────────────── SCROLLBAR ─────────────── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+@media(max-width:900px) {
+  .site-header, .formula-band, .simulator-section, main { padding-left:20px; padding-right:20px; }
+  .sim-layout { grid-template-columns:1fr; }
+  .footnote { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER -->
+<header class="site-header">
+  <div class="eyebrow">Foundry Economics · Poisson Yield Model · 2024–2025 Est.</div>
+  <h1 class="site-title">수율 반영 실질 단가 by Claude 알파남 <br><em>Yield-Adjusted Cost per Good Die</em></h1>
+  <p class="site-subtitle">
+    공정 노드별 <b>결함밀도(D₀)</b>와 칩 면적(Die Area)을 Poisson 수율 모델에 대입하여,
+    고객이 실제로 체감하는 <b>양품 1개당 단가(Cost per Good Die)</b> 및
+    마스크 NRE 상각분까지 포함한 <b>Total Effective Cost</b>를 산출합니다.
+  </p>
+  <div class="header-chips">
+    <span class="chip">POISSON MODEL: Y = e^(−D₀×A)</span>
+    <span class="chip">DIES PER WAFER (DPW) 자동 계산</span>
+    <span class="chip">NRE 상각 (Mask Amortization)</span>
+    <span class="chip">FOUNDRY × 11 · NODE × 10</span>
+    <span class="chip">대표 제품 프리셋: SoC · MCU · GPU · DRAM · RF</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════ FORMULA BAND -->
+<div class="formula-band">
+  <div class="formula-block">
+    <div class="formula-label">① Poisson Yield</div>
+    <div class="formula-eq">
+      <span class="hi-green">Y</span> = e<sup>−<span class="hi-amber">D₀</span> × <span class="hi-cyan">A</span></sup>
+    </div>
+  </div>
+  <div class="formula-arrow">→</div>
+  <div class="formula-block">
+    <div class="formula-label">② Dies per Wafer</div>
+    <div class="formula-eq">
+      DPW = (π × <span class="hi-cyan">R²</span>) / <span class="hi-cyan">A</span> − (π × 2<span class="hi-cyan">R</span>) / √<span class="hi-cyan">A</span>
+    </div>
+  </div>
+  <div class="formula-arrow">→</div>
+  <div class="formula-block">
+    <div class="formula-label">③ Cost per Good Die</div>
+    <div class="formula-eq">
+      CGD = <span class="hi-red">W</span> / (DPW × <span class="hi-green">Y</span>)
+    </div>
+  </div>
+  <div class="formula-arrow">→</div>
+  <div class="formula-block">
+    <div class="formula-label">④ Total w/ NRE Amort.</div>
+    <div class="formula-eq">
+      Total = CGD + <span class="hi-amber">Mask</span> / <span class="hi-cyan">Vol</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SIMULATOR HERO -->
+<section class="simulator-section">
+  <div class="sim-layout">
+    <!-- LEFT: wafer canvas -->
+    <div class="wafer-canvas-wrap">
+      <div class="sim-title">웨이퍼 수율 시뮬레이터</div>
+      <canvas id="waferCanvas" width="360" height="360"></canvas>
+      <div class="yield-readout" id="yieldReadout">
+        <div class="readout-box">
+          <div class="readout-label">Yield (Y)</div>
+          <div class="readout-val" id="ro-yield" style="color:var(--green)">—</div>
+        </div>
+        <div class="readout-box">
+          <div class="readout-label">Good Dies</div>
+          <div class="readout-val" id="ro-good" style="color:var(--cyan)">—</div>
+        </div>
+        <div class="readout-box">
+          <div class="readout-label">Cost / Good Die</div>
+          <div class="readout-val" id="ro-cgd" style="color:var(--amber)">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: controls -->
+    <div class="sim-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">파운드리 선택</div>
+        <select id="simFoundry" style="background:var(--bg4);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:4px;width:100%;cursor:pointer;">
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">공정 노드 <span id="lbl-node">—</span></div>
+        <select id="simNode" style="background:var(--bg4);border:1px solid var(--border2);color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:4px;width:100%;cursor:pointer;">
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Die Area (mm²) <span id="lbl-area">—</span></div>
+        <input type="range" id="simArea" min="1" max="600" step="1" value="100">
+        <div class="ctrl-presets">
+          <button class="preset-btn" onclick="setArea(12,'MCU/BLE')">12 MCU</button>
+          <button class="preset-btn" onclick="setArea(50,'Mid SoC')">50 SoC</button>
+          <button class="preset-btn" onclick="setArea(100,'AP/SoC')">100 AP</button>
+          <button class="preset-btn" onclick="setArea(200,'AI SoC')">200 AI</button>
+          <button class="preset-btn" onclick="setArea(400,'GPU/HPC')">400 GPU</button>
+          <button class="preset-btn" onclick="setArea(550,'CoWoS')">550 Reticle</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Wafer Price Override (USD) <span id="lbl-wprice">auto</span></div>
+        <input type="range" id="simWprice" min="500" max="30000" step="100" value="10000">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">NRE 마스크 비용 (USD) <span id="lbl-nre">auto</span></div>
+        <input type="range" id="simNre" min="100000" max="25000000" step="100000" value="5000000">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">양산 볼륨 (개/년, 마스크 상각용) <span id="lbl-vol">—</span></div>
+        <input type="range" id="simVol" min="1000" max="5000000" step="1000" value="100000">
+      </div>
+
+      <!-- derived display -->
+      <div style="background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+        <div>
+          <div class="ctrl-label" style="font-size:9px">D₀ (결함밀도)</div>
+          <div id="disp-d0" style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--amber)">—</div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--text3)">defects/cm²</div>
+        </div>
+        <div>
+          <div class="ctrl-label" style="font-size:9px">Yield</div>
+          <div id="disp-yield" style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--green)">—</div>
+        </div>
+        <div>
+          <div class="ctrl-label" style="font-size:9px">DPW</div>
+          <div id="disp-dpw" style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--cyan)">—</div>
+        </div>
+        <div>
+          <div class="ctrl-label" style="font-size:9px">Cost/Good Die</div>
+          <div id="disp-cgd" style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--red)">—</div>
+        </div>
+        <div style="grid-column:1/-1">
+          <div class="ctrl-label" style="font-size:9px">NRE 포함 Total / Die</div>
+          <div id="disp-total" style="font-family:var(--mono);font-size:18px;font-weight:700;color:#fff">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ MAIN TABLE -->
+<main>
+
+  <div class="section-hdr">
+    <div class="section-ttl">파운드리 × 대표 제품 <em>실질 단가 비교표</em></div>
+    <div class="section-note">Yield-Adjusted Cost per Good Die · NRE 상각 포함</div>
+  </div>
+
+  <!-- Product presets -->
+  <div class="product-strip" id="productStrip"></div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <span class="tb-label">보기:</span>
+    <button class="tb-btn active" onclick="setView('cgd',this)">CGD Only</button>
+    <button class="tb-btn" onclick="setView('all',this)">전체 분해</button>
+    <div class="tb-sep"></div>
+    <span class="tb-label">노드:</span>
+    <button class="tb-btn active" onclick="filterNode('all',this)">전체</button>
+    <button class="tb-btn" onclick="filterNode('leading',this)">Leading</button>
+    <button class="tb-btn" onclick="filterNode('advanced',this)">Advanced</button>
+    <button class="tb-btn" onclick="filterNode('mature',this)">Mature</button>
+    <div class="tb-sep"></div>
+    <span class="tb-label">정렬:</span>
+    <button class="tb-btn amber active" onclick="sortBy('cgd',this)">CGD 낮은순</button>
+    <button class="tb-btn amber" onclick="sortBy('yield',this)">수율 높은순</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <table id="mainTable">
+      <thead id="mainThead"></thead>
+      <tbody id="mainTbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+// ═════════════════════════════════════════════════════════════════
+// DATA LAYER
+// ═════════════════════════════════════════════════════════════════
+
+const FOUNDRIES = [
+  { id:'tsmc',    name:'TSMC',            country:'🇹🇼',  color:'#00E5FF', tier:'Tier-1' },
+  { id:'samsung', name:'Samsung Foundry', country:'🇰🇷',  color:'#4B9FFF', tier:'Tier-1' },
+  { id:'intel',   name:'Intel Foundry',   country:'🇺🇸',  color:'#A78BFA', tier:'IFS' },
+  { id:'umc',     name:'UMC',             country:'🇹🇼',  color:'#22D3A8', tier:'Tier-2' },
+  { id:'gf',      name:'GlobalFoundries', country:'🇺🇸',  color:'#86EFAC', tier:'Tier-2' },
+  { id:'smic',    name:'SMIC',            country:'🇨🇳',  color:'#FF8C42', tier:'CN' },
+  { id:'huahong', name:'Huahong',         country:'🇨🇳',  color:'#FF6B9D', tier:'CN' },
+  { id:'tower',   name:'Tower Semi',      country:'🇮🇱',  color:'#FFAA00', tier:'Specialty' },
+  { id:'nexchip', name:'Nexchip',         country:'🇨🇳',  color:'#F97316', tier:'CN' },
+  { id:'vis',     name:'VIS',             country:'🇹🇼',  color:'#C084FC', tier:'Tier-3' },
+  { id:'psmc',    name:'PSMC',            country:'🇹🇼',  color:'#34D399', tier:'Tier-3' },
+];
+
+// Nodes: wafer price (USD), D0 (defects/cm²)
+// D0 sources: published IC process benchmarks, SemiAnalysis estimates
+const NODES = [
+  // Leading
+  { id:'n2',  label:'2nm',     group:'leading',  d0:{ tsmc:0.08, samsung:0.12, intel:null,  umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:25000, samsung:22000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:25000000, samsung:22000000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  { id:'n3',  label:'3nm',     group:'leading',  d0:{ tsmc:0.09, samsung:0.14, intel:null,  umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:20000, samsung:18000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:20000000, samsung:18000000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  { id:'n4',  label:'4nm',     group:'leading',  d0:{ tsmc:0.10, samsung:0.16, intel:0.18, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:17000, samsung:16000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:15000000, samsung:14000000, intel:20000000, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  { id:'n5',  label:'5nm',     group:'leading',  d0:{ tsmc:0.09, samsung:0.13, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:16000, samsung:15000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:13000000, samsung:12000000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  // Advanced
+  { id:'n7',  label:'7nm',     group:'advanced', d0:{ tsmc:0.08, samsung:0.11, intel:null, umc:null, gf:null, smic:0.28, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:10000, samsung:9500, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:5000000, samsung:4500000, intel:null, umc:null, gf:null, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  { id:'n12', label:'12/14nm', group:'advanced', d0:{ tsmc:0.07, samsung:0.09, intel:0.10, umc:0.10, gf:0.10, smic:0.18, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    wafer:    { tsmc:6500, samsung:6000, intel:null, umc:5500, gf:5800, smic:null, huahong:null, tower:null, nexchip:null, vis:null, psmc:null },
+    mask:     { tsmc:2500000, samsung:2500000, intel:2600000, umc:2000000, gf:2200000, smic:2000000, huahong:null, tower:null, nexchip:null, vis:null, psmc:null } },
+
+  // Mature
+  { id:'n28', label:'28nm',    group:'mature',   d0:{ tsmc:0.05, samsung:0.06, intel:null, umc:0.07, gf:0.07, smic:0.10, huahong:null, tower:0.08, nexchip:0.11, vis:null, psmc:null },
+    wafer:    { tsmc:3000, samsung:2800, intel:null, umc:2600, gf:2700, smic:2200, huahong:null, tower:2400, nexchip:2100, vis:null, psmc:null },
+    mask:     { tsmc:1500000, samsung:1400000, intel:null, umc:1300000, gf:1350000, smic:1100000, huahong:null, tower:1200000, nexchip:1000000, vis:null, psmc:null } },
+
+  { id:'n40', label:'40/45nm', group:'mature',   d0:{ tsmc:0.04, samsung:0.05, intel:null, umc:0.06, gf:0.06, smic:0.08, huahong:0.10, tower:0.07, nexchip:0.09, vis:null, psmc:null },
+    wafer:    { tsmc:1800, samsung:1700, intel:null, umc:1600, gf:1700, smic:1350, huahong:1200, tower:1600, nexchip:1300, vis:null, psmc:null },
+    mask:     { tsmc:700000, samsung:650000, intel:null, umc:750000, gf:780000, smic:650000, huahong:600000, tower:720000, nexchip:600000, vis:null, psmc:null } },
+
+  { id:'n55', label:'55/65nm', group:'mature',   d0:{ tsmc:0.03, samsung:0.04, intel:null, umc:0.05, gf:0.05, smic:0.06, huahong:0.07, tower:0.06, nexchip:0.07, vis:0.06, psmc:0.06 },
+    wafer:    { tsmc:1200, samsung:1100, intel:null, umc:1050, gf:1100, smic:900, huahong:850, tower:1000, nexchip:880, vis:900, psmc:920 },
+    mask:     { tsmc:600000, samsung:580000, intel:null, umc:480000, gf:490000, smic:420000, huahong:400000, tower:550000, nexchip:390000, vis:450000, psmc:460000 } },
+
+  { id:'n130',label:'130/180nm',group:'mature',  d0:{ tsmc:0.02, samsung:0.02, intel:null, umc:0.03, gf:0.03, smic:0.04, huahong:0.04, tower:0.03, nexchip:0.04, vis:0.03, psmc:0.03 },
+    wafer:    { tsmc:750, samsung:700, intel:null, umc:650, gf:680, smic:580, huahong:550, tower:660, nexchip:570, vis:590, psmc:600 },
+    mask:     { tsmc:280000, samsung:260000, intel:null, umc:240000, gf:250000, smic:200000, huahong:180000, tower:220000, nexchip:170000, vis:210000, psmc:215000 } },
+];
+
+// Product presets: {name, dieArea mm², representativeNode, annualVol, desc}
+const PRODUCTS = [
+  { id:'mobile-soc', name:'Mobile AP/SoC',  icon:'📱', area:100, node:'n4',  vol:200000000, desc:'Snapdragon/Exynos급 5nm/4nm AP' },
+  { id:'ai-edge',    name:'AI Edge SoC',     icon:'🤖', area:200, node:'n5',  vol:5000000,   desc:'로봇·드론용 AI 추론 SoC' },
+  { id:'gpu-hpc',    name:'GPU / HPC',       icon:'🖥️', area:450, node:'n4',  vol:3000000,   desc:'데이터센터 GPU (A100급)' },
+  { id:'ddi',        name:'DDI / TDDI',      icon:'🖥', area:30,  node:'n28', vol:500000000, desc:'디스플레이 드라이버 IC' },
+  { id:'mcu',        name:'MCU / BLE SoC',   icon:'⚙️', area:10,  node:'n40', vol:2000000000,desc:'IoT·가전용 소형 MCU' },
+  { id:'rf-fe',      name:'RF Front-End',    icon:'📡', area:15,  node:'n55', vol:1000000000,desc:'5G RF FEM / PA' },
+];
+
+// ═════════════════════════════════════════════════════════════════
+// MATH ENGINE
+// ═════════════════════════════════════════════════════════════════
+
+const WAFER_R_MM = 150; // 300mm wafer radius
+
+function calcDPW(areaMm2, edgeExclMm = 3) {
+  const r = WAFER_R_MM - edgeExclMm;
+  const dpw = (Math.PI * r * r) / areaMm2 - (Math.PI * 2 * r) / Math.sqrt(areaMm2);
+  return Math.max(1, Math.floor(dpw));
+}
+
+function poissonYield(d0, areaMm2) {
+  const areaCm2 = areaMm2 / 100;
+  return Math.exp(-d0 * areaCm2);
+}
+
+function calcCGD(waferPrice, dpw, yield_) {
+  if (!waferPrice || !dpw || !yield_) return null;
+  return waferPrice / (dpw * yield_);
+}
+
+function calcTotal(cgd, maskCost, annualVol) {
+  if (!cgd) return null;
+  const nrePerDie = maskCost / annualVol;
+  return cgd + nrePerDie;
+}
+
+function calcRow(foundryId, node, dieAreaMm2, annualVol) {
+  const d0 = node.d0[foundryId];
+  const wafer = node.wafer[foundryId];
+  const mask = node.mask[foundryId];
+  if (!d0 || !wafer) return null;
+  const dpw = calcDPW(dieAreaMm2);
+  const y = poissonYield(d0, dieAreaMm2);
+  const cgd = calcCGD(wafer, dpw, y);
+  const total = calcTotal(cgd, mask || 0, annualVol);
+  return { d0, dpw, yield: y, cgd, total, wafer, mask };
+}
+
+// ═════════════════════════════════════════════════════════════════
+// WAFER CANVAS RENDERER
+// ═════════════════════════════════════════════════════════════════
+
+function drawWafer(canvas, dieAreaMm2, d0, waferPrice) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, cr = W/2 - 2;
+  ctx.clearRect(0,0,W,H);
+
+  // background circle
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,cr,0,Math.PI*2);
+  ctx.fillStyle = '#0A1020'; ctx.fill();
+  ctx.strokeStyle = '#1E2E50'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+
+  // subtle grid lines (wafer orientation)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,229,255,0.04)'; ctx.lineWidth = 0.5;
+  for(let i=-cr;i<cr;i+=20){
+    ctx.beginPath(); ctx.moveTo(cx+i,cy-cr); ctx.lineTo(cx+i,cy+cr); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-cr,cy+i); ctx.lineTo(cx+cr,cy+i); ctx.stroke();
+  }
+  ctx.restore();
+
+  // clip to wafer circle
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,cr-1,0,Math.PI*2); ctx.clip();
+
+  const scaleFactor = (W / 300); // canvas px per mm
+  const dieW = Math.sqrt(dieAreaMm2) * scaleFactor;
+  const edgeExcl = 3 * scaleFactor;
+  const usableR = cr - edgeExcl;
+
+  // layout dies
+  const cols = Math.ceil(W / dieW) + 2;
+  const rows = Math.ceil(H / dieW) + 2;
+  const startX = cx - Math.floor(cols/2) * dieW;
+  const startY = cy - Math.floor(rows/2) * dieW;
+
+  let good = 0, bad = 0, edge = 0;
+  const areaCm2 = dieAreaMm2 / 100;
+  const yieldVal = Math.exp(-d0 * areaCm2);
+
+  for(let r=0;r<rows;r++) {
+    for(let c=0;c<cols;c++) {
+      const dx = startX + c*dieW;
+      const dy = startY + r*dieW;
+      // die center
+      const dcx = dx + dieW/2 - cx;
+      const dcy = dy + dieW/2 - cy;
+      const dist = Math.sqrt(dcx*dcx + dcy*dcy);
+      if(dist > usableR + dieW*0.3) continue; // outside wafer
+      if(dist > usableR) { // edge die
+        edge++;
+        ctx.fillStyle = 'rgba(74,98,145,0.3)';
+        ctx.strokeStyle = 'rgba(74,98,145,0.4)';
+      } else {
+        // probabilistic defect (deterministic based on position hash)
+        const hash = (Math.sin(r*127.1+c*311.7)*43758.5453) % 1;
+        const defect = Math.abs(hash) > yieldVal;
+        if(defect) {
+          bad++;
+          ctx.fillStyle = 'rgba(255,61,90,0.35)';
+          ctx.strokeStyle = 'rgba(255,61,90,0.6)';
+        } else {
+          good++;
+          ctx.fillStyle = 'rgba(0,229,255,0.08)';
+          ctx.strokeStyle = 'rgba(0,229,255,0.25)';
+        }
+      }
+      ctx.fillRect(dx+0.5, dy+0.5, dieW-1, dieW-1);
+      ctx.strokeRect(dx+0.5, dy+0.5, dieW-1, dieW-1);
+    }
+  }
+  ctx.restore();
+
+  // notch
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy+cr-1, 7, 0, Math.PI*2);
+  ctx.fillStyle = '#06080F'; ctx.fill();
+  ctx.restore();
+
+  // update readouts
+  const totalDies = good+bad;
+  const actualYield = totalDies > 0 ? good/totalDies : 0;
+  document.getElementById('ro-yield').textContent = (actualYield*100).toFixed(1)+'%';
+  document.getElementById('ro-good').textContent  = good.toLocaleString();
+  const cgdVal = waferPrice && totalDies > 0 ? waferPrice / good : null;
+  document.getElementById('ro-cgd').textContent   = cgdVal ? '$'+(cgdVal<100?cgdVal.toFixed(2):Math.round(cgdVal).toLocaleString()) : '—';
+  const yc = actualYield > 0.7 ? 'var(--green)' : actualYield > 0.4 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('ro-yield').style.color = yc;
+}
+
+// ═════════════════════════════════════════════════════════════════
+// SIMULATOR UI
+// ═════════════════════════════════════════════════════════════════
+
+function populateSimSelects() {
+  const fs = document.getElementById('simFoundry');
+  FOUNDRIES.forEach(f => {
+    const o = document.createElement('option');
+    o.value = f.id; o.textContent = f.name;
+    fs.appendChild(o);
+  });
+  updateSimNodes();
+}
+
+function updateSimNodes() {
+  const fid = document.getElementById('simFoundry').value;
+  const ns = document.getElementById('simNode');
+  ns.innerHTML = '';
+  NODES.forEach(n => {
+    if(n.d0[fid]) {
+      const o = document.createElement('option');
+      o.value = n.id; o.textContent = n.label;
+      ns.appendChild(o);
+    }
+  });
+  syncSim();
+}
+
+function syncSim() {
+  const fid   = document.getElementById('simFoundry').value;
+  const nid   = document.getElementById('simNode').value;
+  const area  = +document.getElementById('simArea').value;
+  const node  = NODES.find(n=>n.id===nid);
+  if(!node) return;
+
+  const d0     = node.d0[fid];
+  const waferP = +document.getElementById('simWprice').value || node.wafer[fid] || 5000;
+  const nre    = +document.getElementById('simNre').value || node.mask[fid] || 1000000;
+  const vol    = +document.getElementById('simVol').value;
+
+  // auto-set sliders to node defaults if first time
+  if(!document.getElementById('simWprice').dataset.userSet && node.wafer[fid])
+    document.getElementById('simWprice').value = node.wafer[fid];
+  if(!document.getElementById('simNre').dataset.userSet && node.mask[fid])
+    document.getElementById('simNre').value = node.mask[fid];
+
+  const wprice = +document.getElementById('simWprice').value;
+  const nreVal = +document.getElementById('simNre').value;
+
+  document.getElementById('lbl-node').textContent  = node.label;
+  document.getElementById('lbl-area').textContent  = area+' mm²';
+  document.getElementById('lbl-wprice').textContent= '$'+wprice.toLocaleString();
+  document.getElementById('lbl-nre').textContent   = '$'+(nreVal/1000000).toFixed(1)+'M';
+  document.getElementById('lbl-vol').textContent   = (vol/1000).toFixed(0)+'K';
+
+  const dpw   = calcDPW(area);
+  const yld   = d0 ? poissonYield(d0, area) : 0;
+  const cgd   = calcCGD(wprice, dpw, yld);
+  const total = calcTotal(cgd, nreVal, vol);
+
+  document.getElementById('disp-d0').textContent    = d0 ? d0.toFixed(3) : '—';
+  document.getElementById('disp-yield').textContent = d0 ? (yld*100).toFixed(1)+'%' : '—';
+  document.getElementById('disp-dpw').textContent   = dpw;
+  document.getElementById('disp-cgd').textContent   = cgd ? '$'+(cgd<100?cgd.toFixed(2):Math.round(cgd).toLocaleString()) : '—';
+  document.getElementById('disp-total').textContent = total ? '$'+(total<1000?total.toFixed(2):Math.round(total).toLocaleString()) : '—';
+
+  const yc = yld > 0.7 ? 'var(--green)' : yld > 0.4 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('disp-yield').style.color = yc;
+
+  drawWafer(document.getElementById('waferCanvas'), area, d0 || 0.05, wprice);
+
+  // sync readout
+  document.getElementById('ro-yield').textContent = d0 ? (yld*100).toFixed(1)+'%' : '—';
+}
+
+function setArea(v) {
+  document.getElementById('simArea').value = v;
+  syncSim();
+}
+
+document.getElementById('simFoundry').addEventListener('change', ()=>{ updateSimNodes(); });
+document.getElementById('simNode').addEventListener('change', syncSim);
+['simArea','simWprice','simNre','simVol'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('input', ()=>{ el.dataset.userSet='1'; syncSim(); });
+});
+
+// ═════════════════════════════════════════════════════════════════
+// PRODUCT STRIP
+// ═════════════════════════════════════════════════════════════════
+
+let activeProd = PRODUCTS[0];
+
+function renderProductStrip() {
+  const strip = document.getElementById('productStrip');
+  PRODUCTS.forEach(p => {
+    const btn = document.createElement('div');
+    btn.className = 'prod-btn' + (p.id===activeProd.id ? ' active':'');
+    btn.innerHTML = `
+      <div class="prod-name">${p.icon} ${p.name}</div>
+      <div class="prod-spec ${p.id===activeProd.id?'prod-active-spec':''}">${p.area}mm² · ${NODES.find(n=>n.id===p.node)?.label} · ${(p.vol/1000000).toFixed(0)}M/yr</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:3px">${p.desc}</div>`;
+    btn.onclick = () => { activeProd = p; renderProductStrip(); renderTable(); };
+    strip.appendChild(btn);
+  });
+}
+
+// ═════════════════════════════════════════════════════════════════
+// MAIN TABLE
+// ═════════════════════════════════════════════════════════════════
+
+let currentView     = 'cgd';
+let currentNodeFilter= 'all';
+let currentSort     = 'cgd';
+
+function setView(v, el) {
+  currentView = v;
+  document.querySelectorAll('.toolbar .tb-btn').forEach(b=>{ if(b.textContent.includes('Only')||b.textContent.includes('분해')) b.classList.remove('active'); });
+  el.classList.add('active');
+  renderTable();
+}
+function filterNode(g, el) {
+  currentNodeFilter = g;
+  document.querySelectorAll('.toolbar .tb-btn').forEach(b=>{ if(['전체','Leading','Advanced','Mature'].includes(b.textContent)) b.classList.remove('active'); });
+  el.classList.add('active');
+  renderTable();
+}
+function sortBy(s, el) {
+  currentSort = s;
+  document.querySelectorAll('.toolbar .tb-btn.amber').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function fmtPrice(v) {
+  if(v == null) return null;
+  if(v >= 1000) return '$' + Math.round(v).toLocaleString();
+  return '$' + v.toFixed(2);
+}
+function yieldColor(y) {
+  if(y>=0.85) return 'y-hi';
+  if(y>=0.70) return 'y-mid';
+  if(y>=0.50) return 'y-med';
+  if(y>=0.30) return 'y-lo';
+  return 'y-vlo';
+}
+function cgdColor(v, baseline) {
+  if(!v||!baseline) return 'v-cgd';
+  const ratio = v/baseline;
+  if(ratio<=1.1) return 'v-cgd y-hi';
+  if(ratio<=1.4) return 'v-cgd y-mid';
+  if(ratio<=2.0) return 'v-cgd y-med';
+  if(ratio<=3.0) return 'v-cgd y-lo';
+  return 'v-cgd y-vlo';
+}
+
+function renderTable() {
+  const prod    = activeProd;
+  const node    = NODES.find(n=>n.id===prod.node);
+  const dieArea = prod.area;
+  const vol     = prod.vol;
+
+  // compute rows per foundry
+  let rows = [];
+  FOUNDRIES.forEach(f => {
+    // for the selected product node
+    const r = calcRow(f.id, node, dieArea, vol);
+    rows.push({ foundry: f, node, result: r });
+  });
+
+  // sort
+  rows.sort((a,b) => {
+    if(currentSort==='cgd') {
+      const av = a.result?.cgd ?? Infinity;
+      const bv = b.result?.cgd ?? Infinity;
+      return av - bv;
+    } else {
+      const av = a.result?.yield ?? -1;
+      const bv = b.result?.yield ?? -1;
+      return bv - av;
+    }
+  });
+
+  // baseline = lowest CGD among valid
+  const validCGDs = rows.filter(r=>r.result?.cgd).map(r=>r.result.cgd);
+  const baseline  = validCGDs.length ? Math.min(...validCGDs) : null;
+  const maxCGD    = validCGDs.length ? Math.max(...validCGDs) : null;
+
+  // THEAD
+  const thead = document.getElementById('mainThead');
+  if(currentView==='all') {
+    thead.innerHTML = `<tr>
+      <th class="th-left" style="background:#040608;min-width:170px" rowspan="2">파운드리</th>
+      <th class="th-group" colspan="4">공정 파라미터</th>
+      <th class="th-group th-grp-amber" colspan="3">비용 분해</th>
+      <th class="th-group th-grp-green" colspan="2">실질 단가</th>
+    </tr><tr>
+      <th>노드</th><th>D₀ (def/cm²)</th><th>DPW</th><th>수율 Y</th>
+      <th>Wafer ASP</th><th>CGD (raw)</th><th>NRE/die</th>
+      <th>CGD 합산</th><th>vs Baseline</th>
+    </tr>`;
+  } else {
+    thead.innerHTML = `<tr>
+      <th class="th-left" style="background:#040608;min-width:170px">파운드리</th>
+      <th>노드</th>
+      <th>D₀</th>
+      <th>수율 Y</th>
+      <th>DPW</th>
+      <th>Wafer ASP</th>
+      <th style="color:var(--cyan)">Cost/Good Die</th>
+      <th style="color:var(--amber)">NRE/die</th>
+      <th style="color:var(--green);min-width:130px">Total Eff. Cost</th>
+      <th>vs Cheapest</th>
+    </tr>`;
+  }
+
+  // TBODY
+  const tbody = document.getElementById('mainTbody');
+  tbody.innerHTML = '';
+
+  rows.forEach((rowData, rank) => {
+    const { foundry: f, result: r } = rowData;
+    const tr = document.createElement('tr');
+
+    const co = `<td class="td-co">
+      <div class="co-wrap">
+        <div class="co-dot" style="background:${f.color}"></div>
+        <div>
+          <div class="co-name">${f.country} ${f.name}</div>
+          <div class="co-sub">${f.tier}</div>
+        </div>
+      </div>
+    </td>`;
+
+    if(!r) {
+      if(currentView==='all') {
+        tr.innerHTML = co + `<td class="v-na">${node.label}</td><td class="v-na" colspan="8">— 미지원 —</td>`;
+      } else {
+        tr.innerHTML = co + `<td class="v-na">${node.label}</td><td class="v-na" colspan="8">— 미지원 —</td>`;
+      }
+      tbody.appendChild(tr);
+      return;
+    }
+
+    const nrePerDie = r.mask ? r.mask / vol : 0;
+    const total     = r.cgd + nrePerDie;
+    const ratio     = baseline ? total / baseline : null;
+    const delta     = ratio ? ((ratio-1)*100).toFixed(0) : null;
+    const deltaBadge = ratio ? (ratio<=1.05 ? `<span class="delta-badge d-down">Best</span>` :
+                                              `<span class="delta-badge d-up">+${delta}%</span>`) : '';
+
+    // bar width
+    const barW = maxCGD ? Math.min(100, Math.round(r.cgd/maxCGD*100)) : 0;
+
+    if(currentView==='all') {
+      tr.innerHTML = co +
+        `<td style="color:${f.color};font-size:11px">${node.label}</td>` +
+        `<td class="v-d0">${r.d0.toFixed(3)}</td>` +
+        `<td style="color:var(--cyan)">${r.dpw.toLocaleString()}</td>` +
+        `<td class="${yieldColor(r.yield)}">${(r.yield*100).toFixed(1)}%</td>` +
+        `<td class="v-raw">$${r.wafer.toLocaleString()}</td>` +
+        `<td class="${cgdColor(r.cgd, baseline)}">${fmtPrice(r.cgd)}</td>` +
+        `<td style="color:var(--amber)">${fmtPrice(nrePerDie)}</td>` +
+        `<td class="bar-cell ${cgdColor(total,baseline)}" style="font-weight:700">
+           <div class="bar-fill" style="width:${barW}%;background:${f.color}"></div>
+           ${fmtPrice(total)}
+         </td>` +
+        `<td>${deltaBadge}</td>`;
+    } else {
+      tr.innerHTML = co +
+        `<td style="color:${f.color};font-size:11px">${node.label}</td>` +
+        `<td class="v-d0">${r.d0.toFixed(3)}</td>` +
+        `<td class="${yieldColor(r.yield)}">${(r.yield*100).toFixed(1)}%</td>` +
+        `<td style="color:var(--cyan)">${r.dpw.toLocaleString()}</td>` +
+        `<td class="v-raw">$${r.wafer.toLocaleString()}</td>` +
+        `<td class="${cgdColor(r.cgd,baseline)}">${fmtPrice(r.cgd)}</td>` +
+        `<td style="color:var(--amber)">${fmtPrice(nrePerDie)}</td>` +
+        `<td class="bar-cell" style="position:relative;overflow:hidden;font-weight:700;color:${r.yield>0.6?'var(--green)':r.yield>0.35?'var(--amber)':'var(--red)'}">
+           <div class="bar-fill" style="width:${barW}%;background:${f.color}"></div>
+           ${fmtPrice(total)}
+         </td>` +
+        `<td>${deltaBadge}</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+
+  // update insights
+  renderInsights(rows, baseline, prod);
+}
+
+
+// ═════════════════════════════════════════════════════════════════
+// INIT
+// ═════════════════════════════════════════════════════════════════
+
+populateSimSelects();
+renderProductStrip();
+renderTable();
+</script>
+</body>
+</html>
